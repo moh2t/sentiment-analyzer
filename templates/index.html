@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentiment Analyzer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0a; color: #e5e5e5; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .container { max-width: 600px; width: 100%; padding: 2rem; }
+    h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+    .subtitle { color: #888; margin-bottom: 2rem; }
+    textarea { width: 100%; height: 120px; padding: 1rem; background: #1a1a1a; border: 1px solid #333; border-radius: 10px; color: #e5e5e5; font-size: 1rem; font-family: inherit; resize: vertical; }
+    textarea:focus { outline: none; border-color: #6366f1; }
+    button { margin-top: 1rem; width: 100%; padding: 0.85rem; background: #6366f1; border: none; border-radius: 10px; color: white; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #5558e6; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .result { margin-top: 1.5rem; padding: 1.5rem; background: #111; border: 1px solid #222; border-radius: 12px; display: none; }
+    .result.show { display: block; }
+    .sentiment-label { font-size: 1.5rem; font-weight: 700; text-transform: uppercase; margin-bottom: 1rem; }
+    .positive { color: #22c55e; }
+    .negative { color: #ef4444; }
+    .neutral { color: #f59e0b; }
+    .scores { display: flex; gap: 2rem; }
+    .score-item { flex: 1; }
+    .score-label { font-size: 0.8rem; color: #888; text-transform: uppercase; letter-spacing: 0.05em; }
+    .score-value { font-size: 1.5rem; font-weight: 600; margin-top: 0.25rem; }
+    .bar { height: 6px; background: #222; border-radius: 3px; margin-top: 0.5rem; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+    .bar-fill.positive { background: #22c55e; }
+    .bar-fill.negative { background: #ef4444; }
+    .bar-fill.neutral { background: #f59e0b; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Sentiment Analyzer</h1>
+    <p class="subtitle">Enter text to analyze its emotional tone.</p>
+    <textarea id="textInput" placeholder="Type or paste text here..."></textarea>
+    <button id="analyzeBtn" onclick="analyze()">Analyze Sentiment</button>
+    <div class="result" id="result">
+      <div class="sentiment-label" id="sentimentLabel"></div>
+      <div class="scores">
+        <div class="score-item">
+          <div class="score-label">Polarity</div>
+          <div class="score-value" id="polarity"></div>
+          <div class="bar"><div class="bar-fill" id="polarityBar"></div></div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">Subjectivity</div>
+          <div class="score-value" id="subjectivity"></div>
+          <div class="bar"><div class="bar-fill" id="subjectivityBar"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    async function analyze() {
+      const text = document.getElementById("textInput").value.trim();
+      if (!text) return;
+      const btn = document.getElementById("analyzeBtn");
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
+      try {
+        const res = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+        const result = document.getElementById("result");
+        result.classList.add("show");
+        const label = document.getElementById("sentimentLabel");
+        label.textContent = data.sentiment;
+        label.className = "sentiment-label " + data.sentiment;
+        document.getElementById("polarity").textContent = data.polarity;
+        document.getElementById("subjectivity").textContent = data.subjectivity;
+        const pBar = document.getElementById("polarityBar");
+        const pct = ((data.polarity + 1) / 2) * 100;
+        pBar.style.width = pct + "%";
+        pBar.className = "bar-fill " + data.sentiment;
+        const sBar = document.getElementById("subjectivityBar");
+        sBar.style.width = (data.subjectivity * 100) + "%";
+        sBar.className = "bar-fill " + data.sentiment;
+      } catch (err) {
+        alert("Error analyzing text");
+      }
+      btn.disabled = false;
+      btn.textContent = "Analyze Sentiment";
+    }
+    document.getElementById("textInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.ctrlKey) analyze();
+    });
+  </script>
+</body>
+</html>
